@@ -139,8 +139,6 @@ router.get("/", async (req, res) => {
       });
     }
 
-    console.log("authUser", authUser.empresaId);
-
     // Filtrar clientes por empresa_id del token
     const result = await pool.query(
       "SELECT * FROM clientes WHERE empresa_id = $1 ORDER BY id DESC",

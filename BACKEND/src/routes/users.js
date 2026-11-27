@@ -40,8 +40,6 @@ router.post("/", async (req, res) => {
 router.get("/", async (req, res) => {
   try {
     const authUser = getUserFromAuthHeader(req);
-    console.log("authUser", authUser);
-    /* console.log("authUser.empresaId", authUser.empresaId); */
     // Si no hay token o no hay empresaId, retornar error
     if (!authUser || !authUser.empresaId) {
       return res.status(401).json({
