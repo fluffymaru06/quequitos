@@ -1,45 +1,24 @@
 const express = require("express");
 const { pool } = require("../db");
-const jwt = require("jsonwebtoken");
+const {
+  getUserFromAuthHeader,
+  requireEmpresaAuth,
+  handleServerError,
+} = require("../utils/routeHelpers");
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
-
-function getUserFromAuthHeader(req) {
-  const auth = req.headers.authorization || "";
-  if (!auth.startsWith("Bearer ")) return null;
-  try {
-    const token = auth.substring(7);
-    return jwt.verify(token, JWT_SECRET);
-  } catch {
-    return null;
-  }
-}
 
 // Crear relación empresa-usuario con rol (crea usuario si no existe)
-router.post("/", async (req, res) => {
+router.post("/", requireEmpresaAuth, async (req, res) => {
   try {
-    const authUser = getUserFromAuthHeader(req);
-
-    // Validar token y empresaId
-    if (!authUser || !authUser.empresaId) {
-      return res.status(401).json({
-        error: "No autorizado",
-        glosa: "Token inválido o sin empresa asociada",
-      });
-    }
-
-    const empresaId = authUser.empresaId;
+    const empresaId = req.authUser.empresaId;
     let usuarioId;
     const { usuario_id, rol_id, nombre_usuario, contrasena_hash, correo } =
       req.body;
 
-    // Si viene usuario_id, usar ese (compatibilidad con formato anterior)
-    // Si vienen datos del usuario, crear el usuario primero
     if (usuario_id) {
       usuarioId = usuario_id;
     } else if (nombre_usuario && contrasena_hash && correo) {
-      // Crear usuario primero
       const usuarioResult = await pool.query(
         "INSERT INTO usuarios (nombre_usuario, contrasena_hash, correo) VALUES ($1, $2, $3) RETURNING id, nombre_usuario, correo, created_at",
         [nombre_usuario, contrasena_hash, correo]
@@ -53,7 +32,6 @@ router.post("/", async (req, res) => {
       });
     }
 
-    // Validar que venga rol_id
     if (!rol_id) {
       return res.status(400).json({
         error: "Datos inválidos",
@@ -61,7 +39,6 @@ router.post("/", async (req, res) => {
       });
     }
 
-    // Crear relación empresa-usuario
     const result = await pool.query(
       "INSERT INTO empresa_usuarios (empresa_id, usuario_id, rol_id) VALUES ($1, $2, $3) RETURNING *",
       [empresaId, usuarioId, rol_id]
@@ -70,37 +47,20 @@ router.post("/", async (req, res) => {
     await pool.query(
       "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
       [
-        authUser?.nombreUsuario || null,
+        req.authUser.nombreUsuario || null,
         `EMPRESA_USUARIOS_CREAR: vinculó usuario ${usuarioId} a empresa ${empresaId} con rol ${rol_id}`,
       ]
     );
 
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al crear vínculo",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al crear vínculo");
   }
 });
 
 // Listar usuarios de la empresa (filtrado por empresa del token)
-router.get("/", async (req, res) => {
+router.get("/", requireEmpresaAuth, async (req, res) => {
   try {
-    const authUser = getUserFromAuthHeader(req);
-
-    // Validar token y empresaId
-    if (!authUser || !authUser.empresaId) {
-      return res.status(401).json({
-        error: "No autorizado",
-        glosa: "Token inválido o sin empresa asociada",
-      });
-    }
-
-    const empresaId = authUser.empresaId;
-
-    // Obtener todos los usuarios de la empresa con la estructura solicitada
     const result = await pool.query(
       `
       SELECT 
@@ -116,16 +76,12 @@ router.get("/", async (req, res) => {
       WHERE eu.empresa_id = $1
       ORDER BY eu.created_at DESC
     `,
-      [empresaId]
+      [req.authUser.empresaId]
     );
 
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al listar usuarios",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al listar usuarios");
   }
 });
 
@@ -140,11 +96,7 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ error: "No encontrado" });
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al obtener vínculo",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al obtener vínculo");
   }
 });
 
@@ -170,11 +122,7 @@ router.put("/:id", async (req, res) => {
 
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al actualizar vínculo",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al actualizar vínculo");
   }
 });
 
@@ -199,11 +147,7 @@ router.delete("/:id", async (req, res) => {
 
     res.json({ deleted: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al eliminar vínculo",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al eliminar vínculo");
   }
 });
 

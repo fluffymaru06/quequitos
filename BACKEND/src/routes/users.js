@@ -1,22 +1,12 @@
 const express = require("express");
 const { pool } = require("../db");
-const jwt = require("jsonwebtoken");
+const {
+  getUserFromAuthHeader,
+  requireEmpresaAuth,
+  handleServerError,
+} = require("../utils/routeHelpers");
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
-
-function getUserFromAuthHeader(req) {
-  const auth = req.headers.authorization || "";
-  if (!auth.startsWith("Bearer ")) return null;
-  try {
-    const token = auth.substring(7);
-    const decoded = jwt.verify(token, JWT_SECRET);
-    return decoded;
-  } catch (error) {
-    console.error(error);
-    return null;
-  }
-}
 
 // Crear usuario
 router.post("/", async (req, res) => {
@@ -28,43 +18,24 @@ router.post("/", async (req, res) => {
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al crear usuario",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al crear usuario");
   }
 });
 
 // Listar usuarios filtrados por empresa del token
-router.get("/", async (req, res) => {
+router.get("/", requireEmpresaAuth, async (req, res) => {
   try {
-    const authUser = getUserFromAuthHeader(req);
-    // Si no hay token o no hay empresaId, retornar error
-    if (!authUser || !authUser.empresaId) {
-      return res.status(401).json({
-        error: "No autorizado",
-        glosa: "Token inválido o sin empresa asociada",
-      });
-    }
-
-    // Filtrar usuarios que pertenecen a la empresa del token
     const result = await pool.query(
       `SELECT DISTINCT u.id, u.nombre_usuario, u.correo, u.created_at 
        FROM usuarios u
        INNER JOIN empresa_usuarios eu ON eu.usuario_id = u.id
        WHERE eu.empresa_id = $1
        ORDER BY u.id DESC`,
-      [authUser.empresaId]
+      [req.authUser.empresaId]
     );
-
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al listar usuarios",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al listar usuarios");
   }
 });
 
@@ -79,11 +50,7 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ error: "No encontrado" });
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al obtener usuario",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al obtener usuario");
   }
 });
 
@@ -109,11 +76,7 @@ router.put("/:id", async (req, res) => {
 
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al actualizar usuario",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al actualizar usuario");
   }
 });
 
@@ -138,11 +101,7 @@ router.delete("/:id", async (req, res) => {
 
     res.json({ deleted: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al eliminar usuario",
-      glosa: err.message || err.toString(),
-    });
+    handleServerError(res, err, "Error al eliminar usuario");
   }
 });
 
