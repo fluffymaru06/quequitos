@@ -1,7 +1,6 @@
 import { useMemo, useState, useCallback } from "react";
 import {
   CardContent,
-  IconButton,
   Stack,
   Typography,
   Avatar,
@@ -10,8 +9,7 @@ import {
 } from "@mui/material";
 import StyledDataTable from "../../components/StyledDataTable";
 import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
-import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
+import RowActionsCell from "../../components/RowActionsCell";
 import EmailIcon from "@mui/icons-material/Email";
 import PhoneIcon from "@mui/icons-material/Phone";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
@@ -126,46 +124,15 @@ export default function ClientesTabList({ items, onDelete, onLoad, loading = fal
         enableSorting: false,
         enableColumnActions: false,
         Cell: ({ row }) => (
-          <Stack direction="row" spacing={1} justifyContent="flex-end">
-            {role === "administrador" ? (
-              <>
-                <IconButton
-                  color="primary"
-                  size="small"
-                  data-testid={`button-cliente-editar-${row.original.id}`}
-                  onClick={() =>
-                    navigate(`/clientes/${row.original.id}/editar`)
-                  }
-                  sx={{
-                    "&:hover": {
-                      backgroundColor: "rgba(102, 126, 234, 0.1)",
-                    },
-                  }}
-                >
-                  <EditIcon />
-                </IconButton>
-                <IconButton
-                  color="error"
-                  size="small"
-                  data-testid={`button-cliente-eliminar-${row.original.id}`}
-                  onClick={() =>
-                    handleDeleteClick(row.original.id, row.original.nombre)
-                  }
-                  sx={{
-                    "&:hover": {
-                      backgroundColor: "rgba(211, 47, 47, 0.1)",
-                    },
-                  }}
-                >
-                  <DeleteIcon />
-                </IconButton>
-              </>
-            ) : (
-              <Typography variant="body2" color="text.secondary">
-                Solo lectura
-              </Typography>
-            )}
-          </Stack>
+          <RowActionsCell
+            isAdmin={role === "administrador"}
+            editTestId={`button-cliente-editar-${row.original.id}`}
+            deleteTestId={`button-cliente-eliminar-${row.original.id}`}
+            onEdit={() => navigate(`/clientes/${row.original.id}/editar`)}
+            onDelete={() =>
+              handleDeleteClick(row.original.id, row.original.nombre)
+            }
+          />
         ),
       },
     ],

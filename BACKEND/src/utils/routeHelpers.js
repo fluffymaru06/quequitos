@@ -121,6 +121,40 @@ function createUpdateByIdHandler(sqlQuery, fieldNames, auditPrefix, label, error
   };
 }
 
+/**
+ * Registra rutas estándar GET /:id, PUT /:id y DELETE /:id en un router Express.
+ */
+function registerEntityCrudRoutes(router, {
+  table,
+  selectByIdQuery,
+  updateByIdQuery,
+  updateFields,
+  auditPrefix,
+  label,
+  messages,
+}) {
+  router.get("/:id", createGetByIdHandler(selectByIdQuery, messages.get));
+  router.put(
+    "/:id",
+    createUpdateByIdHandler(
+      updateByIdQuery,
+      updateFields,
+      `${auditPrefix}_ACTUALIZAR`,
+      label,
+      messages.update
+    )
+  );
+  router.delete(
+    "/:id",
+    createDeleteByIdHandler(
+      table,
+      `${auditPrefix}_ELIMINAR`,
+      label,
+      messages.delete
+    )
+  );
+}
+
 module.exports = {
   JWT_SECRET,
   delay,
@@ -131,4 +165,5 @@ module.exports = {
   createGetByIdHandler,
   createDeleteByIdHandler,
   createUpdateByIdHandler,
+  registerEntityCrudRoutes,
 };

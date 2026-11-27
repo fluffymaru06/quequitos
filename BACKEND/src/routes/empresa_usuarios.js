@@ -4,9 +4,7 @@ const {
   requireEmpresaAuth,
   handleServerError,
   recordAudit,
-  createGetByIdHandler,
-  createDeleteByIdHandler,
-  createUpdateByIdHandler,
+  registerEntityCrudRoutes,
 } = require("../utils/routeHelpers");
 
 const router = express.Router();
@@ -85,36 +83,19 @@ router.get("/", requireEmpresaAuth, async (req, res) => {
   }
 });
 
-// Obtener vínculo por id
-router.get(
-  "/:id",
-  createGetByIdHandler(
-    "SELECT * FROM empresa_usuarios WHERE id=$1",
-    "Error al obtener vínculo"
-  )
-);
-
-// Actualizar vínculo
-router.put(
-  "/:id",
-  createUpdateByIdHandler(
+registerEntityCrudRoutes(router, {
+  table: "empresa_usuarios",
+  selectByIdQuery: "SELECT * FROM empresa_usuarios WHERE id=$1",
+  updateByIdQuery:
     "UPDATE empresa_usuarios SET empresa_id=$1, usuario_id=$2, rol_id=$3 WHERE id=$4 RETURNING *",
-    ["empresa_id", "usuario_id", "rol_id"],
-    "EMPRESA_USUARIOS_ACTUALIZAR",
-    "vínculo",
-    "Error al actualizar vínculo"
-  )
-);
-
-// Eliminar vínculo
-router.delete(
-  "/:id",
-  createDeleteByIdHandler(
-    "empresa_usuarios",
-    "EMPRESA_USUARIOS_ELIMINAR",
-    "vínculo",
-    "Error al eliminar vínculo"
-  )
-);
+  updateFields: ["empresa_id", "usuario_id", "rol_id"],
+  auditPrefix: "EMPRESA_USUARIOS",
+  label: "vínculo",
+  messages: {
+    get: "Error al obtener vínculo",
+    update: "Error al actualizar vínculo",
+    delete: "Error al eliminar vínculo",
+  },
+});
 
 module.exports = router;

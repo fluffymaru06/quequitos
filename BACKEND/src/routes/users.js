@@ -3,9 +3,7 @@ const { pool } = require("../db");
 const {
   requireEmpresaAuth,
   handleServerError,
-  createGetByIdHandler,
-  createDeleteByIdHandler,
-  createUpdateByIdHandler,
+  registerEntityCrudRoutes,
 } = require("../utils/routeHelpers");
 
 const router = express.Router();
@@ -41,36 +39,20 @@ router.get("/", requireEmpresaAuth, async (req, res) => {
   }
 });
 
-// Obtener usuario por id
-router.get(
-  "/:id",
-  createGetByIdHandler(
+registerEntityCrudRoutes(router, {
+  table: "usuarios",
+  selectByIdQuery:
     "SELECT id, nombre_usuario, correo, created_at FROM usuarios WHERE id = $1",
-    "Error al obtener usuario"
-  )
-);
-
-// Actualizar usuario
-router.put(
-  "/:id",
-  createUpdateByIdHandler(
+  updateByIdQuery:
     "UPDATE usuarios SET nombre_usuario=$1, contrasena_hash=$2, correo=$3 WHERE id=$4 RETURNING id, nombre_usuario, correo, created_at",
-    ["nombre_usuario", "contrasena_hash", "correo"],
-    "USUARIOS_ACTUALIZAR",
-    "usuario",
-    "Error al actualizar usuario"
-  )
-);
-
-// Eliminar usuario
-router.delete(
-  "/:id",
-  createDeleteByIdHandler(
-    "usuarios",
-    "USUARIOS_ELIMINAR",
-    "usuario",
-    "Error al eliminar usuario"
-  )
-);
+  updateFields: ["nombre_usuario", "contrasena_hash", "correo"],
+  auditPrefix: "USUARIOS",
+  label: "usuario",
+  messages: {
+    get: "Error al obtener usuario",
+    update: "Error al actualizar usuario",
+    delete: "Error al eliminar usuario",
+  },
+});
 
 module.exports = router;
