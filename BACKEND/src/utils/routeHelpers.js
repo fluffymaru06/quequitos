@@ -102,6 +102,25 @@ function createDeleteByIdHandler(tableName, auditPrefix, label, errorMessage) {
   };
 }
 
+/**
+ * Crea un handler Express estándar para actualizar un registro por ID y registrar auditoría.
+ */
+function createUpdateByIdHandler(sqlQuery, fieldNames, auditPrefix, label, errorMessage) {
+  return async (req, res) => {
+    try {
+      const params = [...fieldNames.map((f) => req.body[f]), req.params.id];
+      const result = await pool.query(sqlQuery, params);
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "No encontrado" });
+      }
+      await recordAudit(req, `${auditPrefix}: actualizó ${label} ID ${req.params.id}`);
+      return res.json(result.rows[0]);
+    } catch (err) {
+      return handleServerError(res, err, errorMessage);
+    }
+  };
+}
+
 module.exports = {
   JWT_SECRET,
   delay,
@@ -111,4 +130,5 @@ module.exports = {
   recordAudit,
   createGetByIdHandler,
   createDeleteByIdHandler,
+  createUpdateByIdHandler,
 };

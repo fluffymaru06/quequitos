@@ -6,6 +6,7 @@ const {
   recordAudit,
   createGetByIdHandler,
   createDeleteByIdHandler,
+  createUpdateByIdHandler,
 } = require("../utils/routeHelpers");
 
 const router = express.Router();
@@ -94,26 +95,16 @@ router.get(
 );
 
 // Actualizar vínculo
-router.put("/:id", async (req, res) => {
-  const { empresa_id, usuario_id, rol_id } = req.body;
-  try {
-    const result = await pool.query(
-      "UPDATE empresa_usuarios SET empresa_id=$1, usuario_id=$2, rol_id=$3 WHERE id=$4 RETURNING *",
-      [empresa_id, usuario_id, rol_id, req.params.id]
-    );
-    if (result.rows.length === 0)
-      return res.status(404).json({ error: "No encontrado" });
-
-    await recordAudit(
-      req,
-      `EMPRESA_USUARIOS_ACTUALIZAR: actualizó vínculo ID ${req.params.id}`
-    );
-
-    res.json(result.rows[0]);
-  } catch (err) {
-    handleServerError(res, err, "Error al actualizar vínculo");
-  }
-});
+router.put(
+  "/:id",
+  createUpdateByIdHandler(
+    "UPDATE empresa_usuarios SET empresa_id=$1, usuario_id=$2, rol_id=$3 WHERE id=$4 RETURNING *",
+    ["empresa_id", "usuario_id", "rol_id"],
+    "EMPRESA_USUARIOS_ACTUALIZAR",
+    "vínculo",
+    "Error al actualizar vínculo"
+  )
+);
 
 // Eliminar vínculo
 router.delete(

@@ -5,16 +5,11 @@ import {
   Stack,
   Typography,
   Avatar,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-  Button,
   CircularProgress,
   Box,
 } from "@mui/material";
 import StyledDataTable from "../../components/StyledDataTable";
+import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import EmailIcon from "@mui/icons-material/Email";
@@ -214,36 +209,15 @@ export default function ClientesTabList({ items, onDelete, onLoad, loading = fal
         </Typography>
       </div>
       <StyledDataTable columns={columns} data={items} />
-      {/* Modal de confirmación de eliminación */}
-      <Dialog
+      <ConfirmDeleteDialog
         open={openDeleteDialog}
         onClose={handleDeleteCancel}
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-description"
-      >
-        <DialogTitle id="alert-dialog-title">Confirmar eliminación</DialogTitle>
-        <DialogContent>
-          <DialogContentText id="alert-dialog-description">
-            ¿Estás seguro de que deseas eliminar al cliente{" "}
-            <strong>{clienteToDelete?.nombreCliente}</strong>? Esta acción no se
-            puede deshacer.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDeleteCancel} color="inherit" data-testid="button-cliente-eliminar-cancelar">
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleDeleteConfirm}
-            color="error"
-            variant="contained"
-            autoFocus
-            data-testid="button-cliente-eliminar-confirmar"
-          >
-            Eliminar
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onConfirm={handleDeleteConfirm}
+        entityLabel="cliente"
+        entityName={clienteToDelete?.nombreCliente}
+        cancelTestId="button-cliente-eliminar-cancelar"
+        confirmTestId="button-cliente-eliminar-confirmar"
+      />
     </CardContent>
   );
 }

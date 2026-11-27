@@ -3,9 +3,9 @@ const { pool } = require("../db");
 const {
   requireEmpresaAuth,
   handleServerError,
-  recordAudit,
   createGetByIdHandler,
   createDeleteByIdHandler,
+  createUpdateByIdHandler,
 } = require("../utils/routeHelpers");
 
 const router = express.Router();
@@ -51,26 +51,16 @@ router.get(
 );
 
 // Actualizar usuario
-router.put("/:id", async (req, res) => {
-  const { nombre_usuario, contrasena_hash, correo } = req.body;
-  try {
-    const result = await pool.query(
-      "UPDATE usuarios SET nombre_usuario=$1, contrasena_hash=$2, correo=$3 WHERE id=$4 RETURNING id, nombre_usuario, correo, created_at",
-      [nombre_usuario, contrasena_hash, correo, req.params.id]
-    );
-    if (result.rows.length === 0)
-      return res.status(404).json({ error: "No encontrado" });
-
-    await recordAudit(
-      req,
-      `USUARIOS_ACTUALIZAR: actualizó usuario ID ${req.params.id}`
-    );
-
-    res.json(result.rows[0]);
-  } catch (err) {
-    handleServerError(res, err, "Error al actualizar usuario");
-  }
-});
+router.put(
+  "/:id",
+  createUpdateByIdHandler(
+    "UPDATE usuarios SET nombre_usuario=$1, contrasena_hash=$2, correo=$3 WHERE id=$4 RETURNING id, nombre_usuario, correo, created_at",
+    ["nombre_usuario", "contrasena_hash", "correo"],
+    "USUARIOS_ACTUALIZAR",
+    "usuario",
+    "Error al actualizar usuario"
+  )
+);
 
 // Eliminar usuario
 router.delete(

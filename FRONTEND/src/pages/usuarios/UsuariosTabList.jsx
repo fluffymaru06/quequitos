@@ -5,14 +5,9 @@ import {
   Typography,
   Avatar,
   CardContent,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-  Button,
 } from "@mui/material";
 import StyledDataTable from "../../components/StyledDataTable";
+import ConfirmDeleteDialog from "../../components/ConfirmDeleteDialog";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import { useAuth } from "../../hooks/useAuth";
@@ -165,36 +160,15 @@ export default function UsuariosTabList({ items, onDelete }) {
         </Typography>
       </div>
       <StyledDataTable columns={columns} data={items} />
-      {/* Modal de confirmación de eliminación */}
-      <Dialog
+      <ConfirmDeleteDialog
         open={openDeleteDialog}
         onClose={handleDeleteCancel}
-        aria-labelledby="alert-dialog-title"
-        aria-describedby="alert-dialog-description"
-      >
-        <DialogTitle id="alert-dialog-title">Confirmar eliminación</DialogTitle>
-        <DialogContent>
-          <DialogContentText id="alert-dialog-description">
-            ¿Estás seguro de que deseas eliminar al usuario{" "}
-            <strong>{userToDelete?.nombreUsuario}</strong>? Esta acción no se
-            puede deshacer.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDeleteCancel} color="inherit" data-testid="button-usuario-eliminar-cancelar">
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleDeleteConfirm}
-            color="error"
-            variant="contained"
-            autoFocus
-            data-testid="button-usuario-eliminar-confirmar"
-          >
-            Eliminar
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onConfirm={handleDeleteConfirm}
+        entityLabel="usuario"
+        entityName={userToDelete?.nombreUsuario}
+        cancelTestId="button-usuario-eliminar-cancelar"
+        confirmTestId="button-usuario-eliminar-confirmar"
+      />
     </CardContent>
   );
 }
