@@ -1,9 +1,11 @@
 const express = require("express");
 const { pool } = require("../db");
 const {
-  getUserFromAuthHeader,
   requireEmpresaAuth,
   handleServerError,
+  recordAudit,
+  createGetByIdHandler,
+  createDeleteByIdHandler,
 } = require("../utils/routeHelpers");
 
 const router = express.Router();
@@ -44,12 +46,9 @@ router.post("/", requireEmpresaAuth, async (req, res) => {
       [empresaId, usuarioId, rol_id]
     );
 
-    await pool.query(
-      "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
-      [
-        req.authUser.nombreUsuario || null,
-        `EMPRESA_USUARIOS_CREAR: vinculó usuario ${usuarioId} a empresa ${empresaId} con rol ${rol_id}`,
-      ]
+    await recordAudit(
+      req,
+      `EMPRESA_USUARIOS_CREAR: vinculó usuario ${usuarioId} a empresa ${empresaId} con rol ${rol_id}`
     );
 
     res.status(201).json(result.rows[0]);
@@ -86,19 +85,13 @@ router.get("/", requireEmpresaAuth, async (req, res) => {
 });
 
 // Obtener vínculo por id
-router.get("/:id", async (req, res) => {
-  try {
-    const result = await pool.query(
-      "SELECT * FROM empresa_usuarios WHERE id=$1",
-      [req.params.id]
-    );
-    if (result.rows.length === 0)
-      return res.status(404).json({ error: "No encontrado" });
-    res.json(result.rows[0]);
-  } catch (err) {
-    handleServerError(res, err, "Error al obtener vínculo");
-  }
-});
+router.get(
+  "/:id",
+  createGetByIdHandler(
+    "SELECT * FROM empresa_usuarios WHERE id=$1",
+    "Error al obtener vínculo"
+  )
+);
 
 // Actualizar vínculo
 router.put("/:id", async (req, res) => {
@@ -111,13 +104,9 @@ router.put("/:id", async (req, res) => {
     if (result.rows.length === 0)
       return res.status(404).json({ error: "No encontrado" });
 
-    const authUser = getUserFromAuthHeader(req);
-    await pool.query(
-      "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
-      [
-        authUser?.nombreUsuario || null,
-        `EMPRESA_USUARIOS_ACTUALIZAR: actualizó vínculo ID ${req.params.id}`,
-      ]
+    await recordAudit(
+      req,
+      `EMPRESA_USUARIOS_ACTUALIZAR: actualizó vínculo ID ${req.params.id}`
     );
 
     res.json(result.rows[0]);
@@ -127,28 +116,14 @@ router.put("/:id", async (req, res) => {
 });
 
 // Eliminar vínculo
-router.delete("/:id", async (req, res) => {
-  try {
-    const result = await pool.query(
-      "DELETE FROM empresa_usuarios WHERE id=$1 RETURNING *",
-      [req.params.id]
-    );
-    if (result.rows.length === 0)
-      return res.status(404).json({ error: "No encontrado" });
-
-    const authUser = getUserFromAuthHeader(req);
-    await pool.query(
-      "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
-      [
-        authUser?.nombreUsuario || null,
-        `EMPRESA_USUARIOS_ELIMINAR: eliminó vínculo ID ${req.params.id}`,
-      ]
-    );
-
-    res.json({ deleted: true });
-  } catch (err) {
-    handleServerError(res, err, "Error al eliminar vínculo");
-  }
-});
+router.delete(
+  "/:id",
+  createDeleteByIdHandler(
+    "empresa_usuarios",
+    "EMPRESA_USUARIOS_ELIMINAR",
+    "vínculo",
+    "Error al eliminar vínculo"
+  )
+);
 
 module.exports = router;

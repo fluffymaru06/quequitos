@@ -1,9 +1,11 @@
 const express = require("express");
 const { pool } = require("../db");
 const {
-  getUserFromAuthHeader,
   requireEmpresaAuth,
   handleServerError,
+  recordAudit,
+  createGetByIdHandler,
+  createDeleteByIdHandler,
 } = require("../utils/routeHelpers");
 
 const router = express.Router();
@@ -40,19 +42,13 @@ router.get("/", requireEmpresaAuth, async (req, res) => {
 });
 
 // Obtener usuario por id
-router.get("/:id", async (req, res) => {
-  try {
-    const result = await pool.query(
-      "SELECT id, nombre_usuario, correo, created_at FROM usuarios WHERE id = $1",
-      [req.params.id]
-    );
-    if (result.rows.length === 0)
-      return res.status(404).json({ error: "No encontrado" });
-    res.json(result.rows[0]);
-  } catch (err) {
-    handleServerError(res, err, "Error al obtener usuario");
-  }
-});
+router.get(
+  "/:id",
+  createGetByIdHandler(
+    "SELECT id, nombre_usuario, correo, created_at FROM usuarios WHERE id = $1",
+    "Error al obtener usuario"
+  )
+);
 
 // Actualizar usuario
 router.put("/:id", async (req, res) => {
@@ -65,13 +61,9 @@ router.put("/:id", async (req, res) => {
     if (result.rows.length === 0)
       return res.status(404).json({ error: "No encontrado" });
 
-    const authUser = getUserFromAuthHeader(req);
-    await pool.query(
-      "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
-      [
-        authUser?.nombreUsuario || null,
-        `USUARIOS_ACTUALIZAR: actualizó usuario ID ${req.params.id}`,
-      ]
+    await recordAudit(
+      req,
+      `USUARIOS_ACTUALIZAR: actualizó usuario ID ${req.params.id}`
     );
 
     res.json(result.rows[0]);
@@ -81,28 +73,14 @@ router.put("/:id", async (req, res) => {
 });
 
 // Eliminar usuario
-router.delete("/:id", async (req, res) => {
-  try {
-    const result = await pool.query(
-      "DELETE FROM usuarios WHERE id=$1 RETURNING *",
-      [req.params.id]
-    );
-    if (result.rows.length === 0)
-      return res.status(404).json({ error: "No encontrado" });
-
-    const authUser = getUserFromAuthHeader(req);
-    await pool.query(
-      "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
-      [
-        authUser?.nombreUsuario || null,
-        `USUARIOS_ELIMINAR: eliminó usuario ID ${req.params.id}`,
-      ]
-    );
-
-    res.json({ deleted: true });
-  } catch (err) {
-    handleServerError(res, err, "Error al eliminar usuario");
-  }
-});
+router.delete(
+  "/:id",
+  createDeleteByIdHandler(
+    "usuarios",
+    "USUARIOS_ELIMINAR",
+    "usuario",
+    "Error al eliminar usuario"
+  )
+);
 
 module.exports = router;

@@ -6,6 +6,7 @@ const {
   getUserFromAuthHeader,
   requireEmpresaAuth,
   handleServerError,
+  createGetByIdHandler,
 } = require("../utils/routeHelpers");
 const {
   formatFutureDate,
@@ -157,19 +158,13 @@ router.get("/dashboard", requireEmpresaAuth, async (req, res) => {
 });
 
 // Obtener contrato por id
-router.get("/:id", async (req, res) => {
-  try {
-    const result = await pool.query(
-      "SELECT id, cliente_id, titulo, descripcion, fecha_inicio, fecha_fin, created_at FROM contratos WHERE id=$1",
-      [req.params.id]
-    );
-    if (result.rows.length === 0)
-      return res.status(404).json({ error: "No encontrado" });
-    res.json(result.rows[0]);
-  } catch (err) {
-    handleServerError(res, err, "Error al obtener contrato");
-  }
-});
+router.get(
+  "/:id",
+  createGetByIdHandler(
+    "SELECT id, cliente_id, titulo, descripcion, fecha_inicio, fecha_fin, created_at FROM contratos WHERE id=$1",
+    "Error al obtener contrato"
+  )
+);
 
 // Actualizar contrato
 router.put("/:id", upload.single("file"), requireEmpresaAuth, async (req, res) => {

@@ -1,6 +1,11 @@
 const express = require("express");
 const { pool } = require("../db");
-const { getUserFromAuthHeader } = require("../utils/routeHelpers");
+const {
+  getUserFromAuthHeader,
+  handleServerError,
+  recordAudit,
+  createDeleteByIdHandler,
+} = require("../utils/routeHelpers");
 
 const router = express.Router();
 
@@ -124,56 +129,26 @@ router.put("/:id", async (req, res) => {
     if (result.rows.length === 0)
       return res.status(404).json({ error: "No encontrado" });
 
-    const authUser = getUserFromAuthHeader(req);
-    await pool.query(
-      "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
-      [
-        authUser?.nombreUsuario || null,
-        `EMPRESAS_ACTUALIZAR: actualizó empresa ID ${req.params.id}`,
-      ]
+    await recordAudit(
+      req,
+      `EMPRESAS_ACTUALIZAR: actualizó empresa ID ${req.params.id}`
     );
 
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res
-      .status(500)
-      .json({
-        error: "Error al actualizar empresa",
-        glosa: err.message || err.toString(),
-      });
+    handleServerError(res, err, "Error al actualizar empresa");
   }
 });
 
 // Eliminar empresa
-router.delete("/:id", async (req, res) => {
-  try {
-    const result = await pool.query(
-      "DELETE FROM empresas WHERE id=$1 RETURNING *",
-      [req.params.id]
-    );
-    if (result.rows.length === 0)
-      return res.status(404).json({ error: "No encontrado" });
-
-    const authUser = getUserFromAuthHeader(req);
-    await pool.query(
-      "INSERT INTO auditoria (usuario_id, accion) VALUES ($1, $2)",
-      [
-        authUser?.nombreUsuario || null,
-        `EMPRESAS_ELIMINAR: eliminó empresa ID ${req.params.id}`,
-      ]
-    );
-
-    res.json({ deleted: true });
-  } catch (err) {
-    console.error(err);
-    res
-      .status(500)
-      .json({
-        error: "Error al eliminar empresa",
-        glosa: err.message || err.toString(),
-      });
-  }
-});
+router.delete(
+  "/:id",
+  createDeleteByIdHandler(
+    "empresas",
+    "EMPRESAS_ELIMINAR",
+    "empresa",
+    "Error al eliminar empresa"
+  )
+);
 
 module.exports = router;
