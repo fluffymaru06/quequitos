@@ -155,6 +155,20 @@ function registerEntityCrudRoutes(router, {
   );
 }
 
+/**
+ * Crea un handler Express estándar para listar registros filtrados por req.authUser.empresaId.
+ */
+function createListByEmpresaHandler(sqlQuery, errorMessage) {
+  return async (req, res) => {
+    try {
+      const result = await pool.query(sqlQuery, [req.authUser.empresaId]);
+      return res.json(result.rows);
+    } catch (err) {
+      return handleServerError(res, err, errorMessage);
+    }
+  };
+}
+
 module.exports = {
   JWT_SECRET,
   delay,
@@ -165,5 +179,6 @@ module.exports = {
   createGetByIdHandler,
   createDeleteByIdHandler,
   createUpdateByIdHandler,
+  createListByEmpresaHandler,
   registerEntityCrudRoutes,
 };

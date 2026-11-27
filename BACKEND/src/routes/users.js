@@ -3,6 +3,7 @@ const { pool } = require("../db");
 const {
   requireEmpresaAuth,
   handleServerError,
+  createListByEmpresaHandler,
   registerEntityCrudRoutes,
 } = require("../utils/routeHelpers");
 
@@ -23,21 +24,18 @@ router.post("/", async (req, res) => {
 });
 
 // Listar usuarios filtrados por empresa del token
-router.get("/", requireEmpresaAuth, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT DISTINCT u.id, u.nombre_usuario, u.correo, u.created_at 
-       FROM usuarios u
-       INNER JOIN empresa_usuarios eu ON eu.usuario_id = u.id
-       WHERE eu.empresa_id = $1
-       ORDER BY u.id DESC`,
-      [req.authUser.empresaId]
-    );
-    res.json(result.rows);
-  } catch (err) {
-    handleServerError(res, err, "Error al listar usuarios");
-  }
-});
+router.get(
+  "/",
+  requireEmpresaAuth,
+  createListByEmpresaHandler(
+    `SELECT DISTINCT u.id, u.nombre_usuario, u.correo, u.created_at 
+     FROM usuarios u
+     INNER JOIN empresa_usuarios eu ON eu.usuario_id = u.id
+     WHERE eu.empresa_id = $1
+     ORDER BY u.id DESC`,
+    "Error al listar usuarios"
+  )
+);
 
 registerEntityCrudRoutes(router, {
   table: "usuarios",
