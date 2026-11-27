@@ -37,17 +37,21 @@ export default function EmpresasList() {
   const [form, setForm] = useState({ nombre: '', direccion: '', telefono: '', correo: '' })
 
   const load = async () => {
-    const { data } = await api.get('/empresas')
-    setItems(data || [])
+    try {
+      const { data } = await api.get('/empresas')
+      setItems(data || [])
+    } catch {
+      toast.error('Error al cargar empresas')
+    }
   }
-  useEffect(() => { load() }, []) // eslint-disable-line
+  useEffect(() => { void load() }, []) // eslint-disable-line
 
   const onCreate = async () => {
     if (role !== 'administrador') return
     await api.post('/empresas', form)
     toast.success('Empresa creada')
     setForm({ nombre: '', direccion: '', telefono: '', correo: '' })
-    load()
+    await load()
   }
 
   return (

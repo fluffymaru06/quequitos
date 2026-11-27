@@ -14,11 +14,15 @@ export default function ContratoDetalle() {
   const { role } = useAuth();
 
   const load = async () => {
-    const { data } = await api.get(`/contratos/${id}`);
-    setItem(data);
+    try {
+      const { data } = await api.get(`/contratos/${id}`);
+      setItem(data);
+    } catch {
+      toast.error("Error al cargar contrato");
+    }
   };
   useEffect(() => {
-    load();
+    void load();
   }, [id]); // eslint-disable-line
 
   const onDelete = async () => {

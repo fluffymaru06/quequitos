@@ -1,2 +1,6 @@
 BACKEND/node_modules
 FRONTEND/node_modules
+.env
+.env.local
+BACKEND/.env
+FRONTEND/.env
