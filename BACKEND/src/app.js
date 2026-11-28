@@ -20,6 +20,15 @@ const metricasRoutes = require("./routes/metricas");
 const app = express();
 app.disable("x-powered-by");
 
+// Cabeceras de seguridad HTTP para API
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'");
+  next();
+});
+
 const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173,http://localhost:3000,http://localhost:3350").split(",");
 app.use(
   cors({
@@ -31,7 +40,11 @@ app.use(express.json());
 app.use(morgan("dev"));
 
 const uploadsDir = path.join(__dirname, "..", "uploads", "contracts");
-fs.mkdirSync(uploadsDir, { recursive: true });
+try {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+} catch (err) {
+  console.warn("Advertencia: no se pudo crear uploadsDir:", err.message);
+}
 
 app.use("/autenticacion", authRoutes);
 app.use("/usuarios", userRoutes);
